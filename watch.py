@@ -121,7 +121,7 @@ CALYPSO_ROWS = [  # more seeds of the single-run rows (review request); lane "ra
     ("radio_s44", RES/"radio/C-RADIOv4-SO400M/radio_s44", "C-RADIOv4, seed 44  [GPU 0]", 7.6),
     ("frozen_s43", SAT/"frozen_s43",  "Frozen backbone, seed 43  [GPU 1]",  6.5),
     ("frozen_s44", SAT/"frozen_s44",  "Frozen backbone, seed 44  [GPU 1]",  6.5),
-    ("gdd_s42", SAT/"gdd_s42",  "Trained on GDD, seed 42  [GPU 1]",  12.0),   # hours: a guess until the first run has finished
+    ("gdd_s42", SAT/"gdd_s42",  "Trained on GDD, seed 42  [GPU 1]",  15.0),   # hours: a guess until the first run has finished
 ]
 _cal = {"t": 0.0, "data": None}
 
@@ -533,19 +533,20 @@ def render(tab=None):
 
     # ---- Calypso, seen from the workstation
     if CALYPSO_HOST:
-        cal = calypso(); crow = []; c_done = 0; c_left = 0.0
+        cal = calypso(); crow = []; c_done = 0; c_left = 0.0; lane = {}   # lane: hours left per GPU, runs of one GPU follow each other
         for tag, out, label, hrs in CALYPSO_ROWS:
-            tm = out / "test_metrics.json"
+            tm = out / "test_metrics.json"; gp = (re.search(r"\[GPU (\d)\]", label) or [None, "0"])[1]
             if tm.exists():
                 c_done += 1; crow.append(("done", label, 1, done_detail(json.load(open(tm)), "copied back"), ""))
             elif cal and tag in cal["done"]:
                 a = cal["done"][tag]; c_done += 1
                 crow.append(("done", label, 1, metric_text([("acc", a[0]), ("F1", a[1]), ("IoU", a[2]), ("Dice", a[3])], f"{a[4]:.0f} s/ep  on Calypso, not copied back"), ""))
             elif cal and tag in cal.get("runs", {}):
-                d = parse_log(cal["runs"][tag]["log"]); frac, r, sub = progress(d, hrs); c_left += r / 3600
+                d = parse_log(cal["runs"][tag]["log"]); frac, r, sub = progress(d, hrs); c_left += r / 3600; lane[gp] = lane.get(gp, 0) + r / 3600
                 crow.append(("run", label, frac, f"done {clock(datetime.now()+timedelta(seconds=r))}  ·  {fmt_td(r)} left  ·  {sub}", spark(cal["runs"][tag].get("hist") or [], CAL_COL)))
             elif cal:
-                c_left += hrs; crow.append(("wait", label, 0, "queued", ""))
+                c_left += hrs; lane[gp] = lane.get(gp, 0) + hrs
+                crow.append(("wait", label, 0, f"queued  ·  done about {clock(datetime.now()+timedelta(hours=lane[gp]))} (rough)", ""))
             else:
                 crow.append(("unk", label, 0, "Calypso not reachable", ""))
         if cal:
@@ -556,7 +557,7 @@ def render(tab=None):
             elif cal.get("driver"): st3.append(" ● BETWEEN JOBS ", style="bold black on yellow")
             else: st3.append(" ○ IDLE ", style="bold white on red"); st3.append("  no job of ours running", style="red")
             foot3 = Text(); foot3.append_text(gauge(c_done / len(crow) if crow else 0, 40, CAL_COL))
-            foot3.append(f"  {c_done}/{len(crow)} runs done    GPU hours left ≈ {c_left:.0f} over two cards (rough)")
+            foot3.append(f"  {c_done}/{len(crow)} runs done    " + (f"left ≈ {fmt_td(max(lane.values())*3600)}    finish ≈ {clock(datetime.now()+timedelta(hours=max(lane.values())))} (rough; the two cards run side by side)" if lane else "all done"))
             ex = f"sensors: GPU 0 of 2 (shared machine)   RAM {cal.get('mem', '?')} GB   disk free {cal.get('disk', '?')}   load {cal.get('load', '?')}"
             body = Group(sensors(g, cal.get("cpu"), ex), st3, Text(""), row_table(crow, CAL_COL), Text(""), foot3)
         else:
