@@ -238,8 +238,19 @@ def bar(frac, w=BAR_W):
 
 
 def fmt_td(sec):
-    if sec is None or sec != sec or sec < 0: return "  --  "
-    return str(timedelta(seconds=int(sec)))
+    """Duration in words: '8 h 05 min', '42 min', '1 d 3 h'."""
+    if sec is None or sec != sec or sec < 0: return "--"
+    sec = int(sec); d, r = divmod(sec, 86400); h, r = divmod(r, 3600); m = r // 60
+    if d: return f"{d} d {h} h"
+    if h: return f"{h} h {m:02d} min"
+    return f"{m} min"
+
+
+def clock(dt):
+    """Wall-clock time with am/pm and the day in words: 'today 10:30 PM', 'tomorrow 8:05 AM', 'Mon 2:10 PM'."""
+    days = (dt.date() - datetime.now().date()).days
+    day = "today" if days == 0 else "tomorrow" if days == 1 else f"{dt:%a}"
+    return f"{day} {dt:%I:%M %p}".replace(" 0", " ")
 
 
 def gpu():
@@ -315,7 +326,7 @@ def progress(d, hrs):
     sec_ep = d["val"]["sec"] + 60 if d["val"] else (d["its"] / d["it_s"] + 60 if d["it_s"] else hrs * 3600 / 50)
     remaining = (1 - ep_frac) * d["epochs"] * sec_ep
     if d["phase"] == "train":
-        sub = f"epoch {d['epoch']}/{d['epochs']}  it {d['it']}/{d['its']}  {d['it_s'] or 0:.1f} it/s"
+        sub = f"epoch {d['epoch']}/{d['epochs']} ({d['it'] * 100 // max(d['its'], 1)}%)  {d['it_s'] or 0:.1f} it/s"
     elif d["phase"] == "eval":
         sub = f"epoch {d['epoch']}/{d['epochs']}  validating {d['eval_frac']*100:.0f}%"
     else:
@@ -460,7 +471,7 @@ def render(tab=None):
                 rem.append(("done", label, 1, metric_text([("acc", a[0]), ("F1", a[1]), ("IoU", a[2]), ("Dice", a[3])], f"{a[4]:.0f} s/ep  on laptop, not copied back"), ""))
             elif lap and lap.get("tag") == tag:
                 d = parse_log(lap["log"]); frac, r, sub = progress(d, hrs); lap_left += r / 3600
-                rem.append(("run", label, frac, f"{sub}   ETA {fmt_td(r)}  → {(datetime.now()+timedelta(seconds=r)):%a %H:%M}", spark(lap.get("hist") or [], LAP_COL)))
+                rem.append(("run", label, frac, f"{sub}  ·  {fmt_td(r)} left, done {clock(datetime.now()+timedelta(seconds=r))}", spark(lap.get("hist") or [], LAP_COL)))
             elif lap:
                 lap_left += hrs; rem.append(("wait", label, 0, "queued", ""))
             else:
@@ -472,7 +483,7 @@ def render(tab=None):
             loc.append(("done", label, 1, done_detail(m, f"{m['train_sec_per_epoch']:.0f} s/ep"), ""))
         elif tag == cur:
             d = parse_log(logf); frac, r, sub = progress(d, hrs); done_h += hrs * frac; left_h += r / 3600
-            loc.append(("run", label, frac, f"{sub}   ETA {fmt_td(r)}  → {(datetime.now()+timedelta(seconds=r)):%a %H:%M}", spark(epoch_hist(logf), mycol)))
+            loc.append(("run", label, frac, f"{sub}  ·  {fmt_td(r)} left, done {clock(datetime.now()+timedelta(seconds=r))}", spark(epoch_hist(logf), mycol)))
         elif logf.exists() and not driver_alive:
             left_h += hrs; loc.append(("stop", label, 0, "stopped / incomplete (run go.sh to resume)", ""))
         else:
@@ -496,7 +507,7 @@ def render(tab=None):
         st.append(" ○ IDLE ", style="bold white on red"); st.append("  queue not running (./go.sh starts it)", style="red")
     tot = done_h + left_h; foot = Text()
     foot.append_text(gauge(done_h / tot if tot else 0, 40, mycol))
-    foot.append(f"  {n_done}/{n_loc} runs done    training left ≈ {fmt_td(left_h*3600)}    finish ≈ {(datetime.now()+timedelta(hours=left_h)):%a %H:%M}")
+    foot.append(f"  {n_done}/{n_loc} runs done    training left ≈ {fmt_td(left_h*3600)}    finish ≈ {clock(datetime.now()+timedelta(hours=left_h))}")
     panels = [Panel(Group(sensors(gpu_raw(), cpu_temp(), machine_extra()), st, Text(""), row_table(loc, mycol), Text(""), foot),
                     title=f"[bold {mycol}] ◆ {me} ◆ [/]", border_style=mycol, box=box.HEAVY, padding=(0, 1))]
 
@@ -511,7 +522,7 @@ def render(tab=None):
             else: st2.append(" ○ IDLE ", style="bold white on red"); st2.append("  no job running", style="red")
             foot2 = Text(); nl = len(rem)
             foot2.append_text(gauge(lap_done / nl if nl else 0, 40, LAP_COL))
-            foot2.append(f"  {lap_done}/{nl} runs done    left ≈ {fmt_td(lap_left*3600)}    finish ≈ {(datetime.now()+timedelta(hours=lap_left)):%a %H:%M} (rough)")
+            foot2.append(f"  {lap_done}/{nl} runs done    left ≈ {fmt_td(lap_left*3600)}    finish ≈ {clock(datetime.now()+timedelta(hours=lap_left))} (rough)")
             ex = (f"RAM {lap.get('mem', '?')} GB   disk free {lap.get('disk', '?')}   load {lap.get('load', '?')}   "
                   f"power: {lap.get('profile') or '?'}{', turbo off' if lap.get('turbo_off') == '1' else ''}")
             body = Group(sensors(g, lap.get("cpu"), ex), st2, Text(""), row_table(rem, LAP_COL), Text(""), foot2)
@@ -532,7 +543,7 @@ def render(tab=None):
                 crow.append(("done", label, 1, metric_text([("acc", a[0]), ("F1", a[1]), ("IoU", a[2]), ("Dice", a[3])], f"{a[4]:.0f} s/ep  on Calypso, not copied back"), ""))
             elif cal and tag in cal.get("runs", {}):
                 d = parse_log(cal["runs"][tag]["log"]); frac, r, sub = progress(d, hrs); c_left += r / 3600
-                crow.append(("run", label, frac, f"{sub}   ETA {fmt_td(r)}  → {(datetime.now()+timedelta(seconds=r)):%a %H:%M}", spark(cal["runs"][tag].get("hist") or [], CAL_COL)))
+                crow.append(("run", label, frac, f"{sub}  ·  {fmt_td(r)} left, done {clock(datetime.now()+timedelta(seconds=r))}", spark(cal["runs"][tag].get("hist") or [], CAL_COL)))
             elif cal:
                 c_left += hrs; crow.append(("wait", label, 0, "queued", ""))
             else:
@@ -658,9 +669,9 @@ def render(tab=None):
     except Exception:
         log = Text("")
     allh = max(left_h, lap_left)
-    head = Text.assemble((" GRSL ", "bold black on gold1"), (" experiment queue ", "bold white on dodger_blue3"), (f"  {datetime.now():%a %d %b %H:%M:%S}  ", "bright_cyan"),
+    head = Text.assemble((" GRSL ", "bold black on gold1"), (" experiment queue ", "bold white on dodger_blue3"), (f"  {datetime.now():%a %d %b}  {datetime.now().strftime('%I:%M:%S %p').lstrip('0')}  ", "bright_cyan"),
                          ("■ workstation", WS_COL), "  ", ("■ laptop", LAP_COL),
-                         (f"   all training done ≈ {(datetime.now()+timedelta(hours=allh)):%a %H:%M}" if ROLE != "laptop" else "", "bold bright_green"),
+                         (f"   all training done ≈ {clock(datetime.now()+timedelta(hours=allh))}" if ROLE != "laptop" else "", "bold bright_green"),
                          (f"  (in {int(allh)} h {int(allh % 1 * 60):02d} m)" if ROLE != "laptop" else "", "green3"),
                          )
     if ROLE != "laptop" and (HOME / "spacecraft/status.py").exists():      # second project: dataset downloads (its own repo)
