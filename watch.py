@@ -471,7 +471,7 @@ def render(tab=None):
                 rem.append(("done", label, 1, metric_text([("acc", a[0]), ("F1", a[1]), ("IoU", a[2]), ("Dice", a[3])], f"{a[4]:.0f} s/ep  on laptop, not copied back"), ""))
             elif lap and lap.get("tag") == tag:
                 d = parse_log(lap["log"]); frac, r, sub = progress(d, hrs); lap_left += r / 3600
-                rem.append(("run", label, frac, f"{sub}  ·  {fmt_td(r)} left, done {clock(datetime.now()+timedelta(seconds=r))}", spark(lap.get("hist") or [], LAP_COL)))
+                rem.append(("run", label, frac, f"done {clock(datetime.now()+timedelta(seconds=r))}  ·  {fmt_td(r)} left  ·  {sub}", spark(lap.get("hist") or [], LAP_COL)))
             elif lap:
                 lap_left += hrs; rem.append(("wait", label, 0, "queued", ""))
             else:
@@ -483,7 +483,7 @@ def render(tab=None):
             loc.append(("done", label, 1, done_detail(m, f"{m['train_sec_per_epoch']:.0f} s/ep"), ""))
         elif tag == cur:
             d = parse_log(logf); frac, r, sub = progress(d, hrs); done_h += hrs * frac; left_h += r / 3600
-            loc.append(("run", label, frac, f"{sub}  ·  {fmt_td(r)} left, done {clock(datetime.now()+timedelta(seconds=r))}", spark(epoch_hist(logf), mycol)))
+            loc.append(("run", label, frac, f"done {clock(datetime.now()+timedelta(seconds=r))}  ·  {fmt_td(r)} left  ·  {sub}", spark(epoch_hist(logf), mycol)))
         elif logf.exists() and not driver_alive:
             left_h += hrs; loc.append(("stop", label, 0, "stopped / incomplete (run go.sh to resume)", ""))
         else:
@@ -543,7 +543,7 @@ def render(tab=None):
                 crow.append(("done", label, 1, metric_text([("acc", a[0]), ("F1", a[1]), ("IoU", a[2]), ("Dice", a[3])], f"{a[4]:.0f} s/ep  on Calypso, not copied back"), ""))
             elif cal and tag in cal.get("runs", {}):
                 d = parse_log(cal["runs"][tag]["log"]); frac, r, sub = progress(d, hrs); c_left += r / 3600
-                crow.append(("run", label, frac, f"{sub}  ·  {fmt_td(r)} left, done {clock(datetime.now()+timedelta(seconds=r))}", spark(cal["runs"][tag].get("hist") or [], CAL_COL)))
+                crow.append(("run", label, frac, f"done {clock(datetime.now()+timedelta(seconds=r))}  ·  {fmt_td(r)} left  ·  {sub}", spark(cal["runs"][tag].get("hist") or [], CAL_COL)))
             elif cal:
                 c_left += hrs; crow.append(("wait", label, 0, "queued", ""))
             else:
