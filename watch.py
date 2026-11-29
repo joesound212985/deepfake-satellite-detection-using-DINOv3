@@ -145,16 +145,14 @@ def with_conn(left, name):
 
 
 def conn_text(name, label):
-    """One coloured note: green connected, yellow one or two missed polls, red lost (with the time of the last answer)."""
+    """One coloured note: green connected, yellow one or two missed polls, red lost."""
     st, down, last = conn_state(name); t = Text(); label = " " + label if label else ""
     if st == "ok":
         t.append(f" ●{label} connected ", style="bold black on green3")
     elif st == "retry":
         t.append(f" ▲{label} no answer for {fmt_td(down) if down >= 60 else str(int(down)) + ' s'}, retrying ", style="bold black on yellow")
-        t.append(f" last connected {clock(last)}", style="yellow")
     elif st == "lost":
         t.append(f" ✖{label} CONNECTION LOST ", style="bold white on red")
-        t.append(f" last connected {clock(last)} ({fmt_td(down)} ago)", style="bold red1")
     else:
         t.append(f" ✖{label} not connected ", style="bold white on red"); t.append(" no answer since this record began", style="red1")
     return t
