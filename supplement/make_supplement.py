@@ -345,6 +345,32 @@ if GSEEDS:
     p("Table S26. GDD-trained model per seed: three-class results on GDD's in-domain test images (2,000 images, the built-in test of the "
       "training script), tamper IoU on the GDD local edits, and three-class results and tamper IoU on the benchmark test set (3,150 images).")
 
+    # file-format check (added 2026-11-29; GDD_FORMAT_PROTOCOL.md)
+    gf = J("gdd_format_metrics.json")
+    if gf and len(GSEEDS) == 3 and all((H / f"gddfmt_jpeg90_s{sdd}_gdd_{sp}_metrics.json").exists() for sdd in GSEEDS for sp in gf["subsets"]):
+        GSUB = [("indomain", "GDD in-domain"), ("crossgenerator", "GDD cross-generator"), ("crossdomain", "GDD cross-domain"), ("localization", "GDD local edits")]
+        FMT = {".tif": "TIFF", ".png": "PNG", ".jpg": "JPEG"}; a2 = lambda d: f"{d['mean']:.3f} ± {d['std']:.3f}"
+        jo = lambda sp, key: agg([J(f"gddfmt_jpeg90_s{sdd}_gdd_{sp}_metrics.json")["overall"][key] for sdd in GSEEDS])
+        p("GDD's files come in three formats, tied to the source: JPEG occurs only among real images (Million-AID), PNG only among manipulated "
+          "images except the DOTA real images of the cross-domain subset, and TIFF in both classes of every subset. Whether the GDD-trained "
+          "model uses the format was checked with a protocol and thresholds fixed in advance (GDD_FORMAT_PROTOCOL.md): the AUC on TIFF images "
+          "alone, the rates per source with its format, and all images re-encoded as JPEG quality 90 before the network. The reading fixed "
+          "in advance is 'no sign of a format cue'. Format and source cannot be separated for JPEG and PNG, the outside datasets were not "
+          "re-encoded, and the training set was not re-encoded and retrained.")
+        rows = [[sl, a2(gf["subsets"][sp]["auc_all"]), a2(gf["subsets"][sp]["auc_tif_only"]),
+                 f"{gf['subsets'][sp]['n_tif_real']} / {gf['subsets'][sp]['n_tif_manipulated']}", jo(sp, "auc_real_vs_manipulated"),
+                 agg([go(sdd, "gdd_" + sp)["false_alarm_rate_real_thr0.5"] for sdd in GSEEDS]), jo(sp, "false_alarm_rate_real_thr0.5")] for sp, sl in GSUB]
+        t(["GDD subset", "AUC, all images", "AUC, TIFF images only", "TIFF real / manipulated", "AUC, re-encoded JPEG 90", "False-alarm rate", "False-alarm rate, JPEG 90"], rows)
+        p("Table S27. File-format check of the GDD-trained model (mean ± standard deviation over three seeds): AUC on all images, on the TIFF "
+          "images of both classes only, and with every image re-encoded as JPEG quality 90; false-alarm rate at 0.5 without and with re-encoding.")
+        rows = []
+        for sp, sl in GSUB:
+            for g, e in gf["subsets"][sp]["groups"].items():
+                rows.append([sl, g.split("/", 1)[1], "real" if e["label"] == 0 else "manipulated", ", ".join(FMT[x] for x in e["formats"]), str(e["n"]), a2(e["rate_at_0.5"])])
+        t(["GDD subset", "Source, generator or manipulation", "Class", "Format", "Images", "Flagged at 0.5"], rows)
+        p("Table S28. GDD-trained model: share of images flagged as manipulated at threshold 0.5, per real source (a false-alarm rate) and per "
+          "generator or manipulation type (a detection rate), with the file format (mean ± standard deviation over three seeds).")
+
 # ---- figures
 h("S12. Figures")
 if (H / "tsne_features.png").exists():
