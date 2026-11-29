@@ -71,4 +71,7 @@ if [ -n "$CAL" ]; then
     gdd() { [ -f ~/joe_grsl/home/data/gdd_layout/train/metadata.csv ] || { echo "calypso gdd: data not there yet"; return; }; tmux has-session -t joe_grsl_gdd$1 2>/dev/null && { echo "calypso gdd lane (GPU $1) already running"; return; }; for s in $3; do [ -f $R/$V/gdd_s$s/test_metrics.json ] || { tmux new-session -d -s joe_grsl_gdd$1 "GPU=$1 AFTER=$2 SEEDS=\"$3\" ~/joe_grsl/home/grsl/run_calypso_gdd.sh"; echo "calypso gdd lane (GPU $1) started"; return; }; done; echo "calypso gdd lane (GPU $1) finished"; }
     gdd 1 joe_grsl_review "42"' 2>/dev/null | grep -v "^#" || echo "calypso not reachable"
 fi
-python watch.py   # live dashboard: sensors of both machines, every row, laptop training read over ssh
+# live dashboard: sensors of the machines, every row, laptop and Calypso training read over ssh. Under the title it shows a
+# connection note for each other machine: green = connected, yellow = no answer for under 2 minutes (retrying),
+# red = connection lost, with the time it last answered (kept in ~/.cache/grsl/connections.json, outside the repository).
+python watch.py
