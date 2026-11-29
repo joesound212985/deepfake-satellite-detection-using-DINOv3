@@ -1,0 +1,100 @@
+{
+  "dataset": "gdd",
+  "root": "/home/adminuser/data/gdd",
+  "checkpoint": "/home/adminuser/results_dinov3/vit/dinov3-vitl16-pretrain-sat493m/gdd_s42/best_checkpoint.pt",
+  "dinov3": "facebook/dinov3-vitl16-pretrain-sat493m",
+  "seed": 42,
+  "per_gen": null,
+  "dmaer_matched": null,
+  "dmaer_note": null,
+  "degrade": "jpeg:90",
+  "edge_gate": true,
+  "gdd_split": "crossgenerator",
+  "preprocessing": "BGR->RGB, cv2.INTER_AREA 384x384, /255, no mean-std; TTA none/hflip/vflip/hvflip; mask thr 0.5",
+  "scoring": "P(manipulated)=P(tampered)+P(fake); threshold 0.5",
+  "overall": {
+    "n_images": 2000,
+    "n_real": 1000,
+    "n_manipulated": 1000,
+    "auc_real_vs_manipulated": 0.9901169999999999,
+    "accuracy_thr0.5": 0.953,
+    "accuracy_argmax": 0.9535,
+    "detection_rate_manipulated_thr0.5": 0.958,
+    "false_alarm_rate_real_thr0.5": 0.052,
+    "predicted_class_counts": {
+      "pristine": 991,
+      "tampered": 341,
+      "fake": 668
+    }
+  },
+  "per_group": {
+    "gen/geosynth": {
+      "n_images": 334,
+      "n_real": 0,
+      "n_manipulated": 334,
+      "detection_rate_manipulated_thr0.5": 0.9700598802395209,
+      "predicted_class_counts": {
+        "pristine": 10,
+        "tampered": 4,
+        "fake": 320
+      }
+    },
+    "gen/rspaint": {
+      "n_images": 333,
+      "n_real": 0,
+      "n_manipulated": 333,
+      "detection_rate_manipulated_thr0.5": 0.9099099099099099,
+      "predicted_class_counts": {
+        "pristine": 30,
+        "tampered": 294,
+        "fake": 9
+      }
+    },
+    "gen/sd35medium": {
+      "n_images": 333,
+      "n_real": 0,
+      "n_manipulated": 333,
+      "detection_rate_manipulated_thr0.5": 0.993993993993994,
+      "predicted_class_counts": {
+        "pristine": 2,
+        "tampered": 0,
+        "fake": 331
+      }
+    },
+    "real/fmow": {
+      "n_images": 334,
+      "n_real": 334,
+      "n_manipulated": 0,
+      "false_alarm_rate_real_thr0.5": 0.0748502994011976,
+      "predicted_class_counts": {
+        "pristine": 310,
+        "tampered": 23,
+        "fake": 1
+      }
+    },
+    "real/millionaid": {
+      "n_images": 333,
+      "n_real": 333,
+      "n_manipulated": 0,
+      "false_alarm_rate_real_thr0.5": 0.07507507507507508,
+      "predicted_class_counts": {
+        "pristine": 308,
+        "tampered": 20,
+        "fake": 5
+      }
+    },
+    "real/xbd": {
+      "n_images": 333,
+      "n_real": 333,
+      "n_manipulated": 0,
+      "false_alarm_rate_real_thr0.5": 0.006006006006006006,
+      "predicted_class_counts": {
+        "pristine": 331,
+        "tampered": 0,
+        "fake": 2
+      }
+    }
+  },
+  "wall_sec": 179.93057653697906,
+  "torch_version": "2.14.1+cu126"
+}
