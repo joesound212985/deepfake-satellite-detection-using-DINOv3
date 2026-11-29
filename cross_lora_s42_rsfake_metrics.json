@@ -1,0 +1,155 @@
+{
+  "dataset": "rsfake",
+  "root": "/home/adminuser/data/rsfake",
+  "checkpoint": "/home/adminuser/results_dinov3/vit/dinov3-vitl16-pretrain-sat493m/lora_s42/best_checkpoint.pt",
+  "dinov3": "facebook/dinov3-vitl16-pretrain-sat493m",
+  "seed": 42,
+  "per_gen": 500,
+  "dmaer_matched": null,
+  "dmaer_note": null,
+  "degrade": null,
+  "edge_gate": true,
+  "gdd_split": null,
+  "preprocessing": "BGR->RGB, cv2.INTER_AREA 384x384, /255, no mean-std; TTA none/hflip/vflip/hvflip; mask thr 0.5",
+  "scoring": "P(manipulated)=P(tampered)+P(fake); threshold 0.5",
+  "overall": {
+    "n_images": 10000,
+    "n_real": 5000,
+    "n_manipulated": 5000,
+    "auc_real_vs_manipulated": 0.61317252,
+    "accuracy_thr0.5": 0.5349,
+    "accuracy_argmax": 0.5319,
+    "detection_rate_manipulated_thr0.5": 0.1204,
+    "false_alarm_rate_real_thr0.5": 0.0506,
+    "predicted_class_counts": {
+      "pristine": 9233,
+      "tampered": 465,
+      "fake": 302
+    }
+  },
+  "per_group": {
+    "generated_RSSD_768": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.0,
+      "predicted_class_counts": {
+        "pristine": 500,
+        "tampered": 0,
+        "fake": 0
+      }
+    },
+    "generated_SDFRS": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.22,
+      "predicted_class_counts": {
+        "pristine": 400,
+        "tampered": 54,
+        "fake": 46
+      }
+    },
+    "generated_crsdiff": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.24,
+      "predicted_class_counts": {
+        "pristine": 392,
+        "tampered": 54,
+        "fake": 54
+      }
+    },
+    "generated_diffusion_sat": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.066,
+      "predicted_class_counts": {
+        "pristine": 468,
+        "tampered": 17,
+        "fake": 15
+      }
+    },
+    "generated_diffusion_sat_256": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.258,
+      "predicted_class_counts": {
+        "pristine": 393,
+        "tampered": 55,
+        "fake": 52
+      }
+    },
+    "generated_geosynth": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.012,
+      "predicted_class_counts": {
+        "pristine": 494,
+        "tampered": 6,
+        "fake": 0
+      }
+    },
+    "generated_geosynth_canny": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.048,
+      "predicted_class_counts": {
+        "pristine": 479,
+        "tampered": 15,
+        "fake": 6
+      }
+    },
+    "generated_geosynth_sam": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.016,
+      "predicted_class_counts": {
+        "pristine": 492,
+        "tampered": 8,
+        "fake": 0
+      }
+    },
+    "generated_mapsat": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.088,
+      "predicted_class_counts": {
+        "pristine": 456,
+        "tampered": 44,
+        "fake": 0
+      }
+    },
+    "generated_rsinpaint": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.256,
+      "predicted_class_counts": {
+        "pristine": 383,
+        "tampered": 88,
+        "fake": 29
+      }
+    },
+    "real_fmow": {
+      "n_images": 5000,
+      "n_real": 5000,
+      "n_manipulated": 0,
+      "false_alarm_rate_real_thr0.5": 0.0506,
+      "predicted_class_counts": {
+        "pristine": 4776,
+        "tampered": 124,
+        "fake": 100
+      }
+    }
+  },
+  "wall_sec": 891.6902997169964,
+  "torch_version": "2.14.1+cu126"
+}
