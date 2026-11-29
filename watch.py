@@ -144,11 +144,18 @@ def with_conn(left, name):
     g = Table.grid(expand=True); g.add_column(ratio=1); g.add_column(justify="right"); g.add_row(left, conn_text(name, "")); return g
 
 
+def off_label(name):
+    """Left-hand label of a machine box that gives no answer: grey when it is off on purpose (marker file), red otherwise."""
+    if os.path.exists(os.path.expanduser(f"~/.config/grsl/{name}.done")):
+        return Text(" ○ OFF ", style="bold black on grey70")
+    return Text(" ○ NOT REACHABLE ", style="bold white on red")
 def conn_text(name, label):
     """One coloured note: green connected, yellow one or two missed polls, red lost."""
     st, down, last = conn_state(name); t = Text(); label = " " + label if label else ""
     if st == "ok":
         t.append(f" ●{label} connected ", style="bold black on green3")
+    elif os.path.exists(os.path.expanduser(f"~/.config/grsl/{name}.done")):     # switched off or disconnected on purpose (go.sh)
+        t.append(f" ○{label} off on purpose, all runs copied back ", style="bold black on grey70")
     elif st == "retry":
         t.append(f" ▲{label} no answer for {fmt_td(down) if down >= 60 else str(int(down)) + ' s'}, retrying ", style="bold black on yellow")
     elif st == "lost":
@@ -610,7 +617,7 @@ def render(tab=None):
                   f"power: {lap.get('profile') or '?'}{', turbo off' if lap.get('turbo_off') == '1' else ''}")
             body = Group(sensors(g, lap.get("cpu"), ex), cards_text(lap.get("cards")), with_conn(st2, "laptop"), Text(""), row_table(rem, LAP_COL), Text(""), foot2)
         else:
-            body = Group(with_conn(Text(" ○ NOT REACHABLE ", style="bold white on red"), "laptop"), Text("asleep, switched off, lid closed, or Tailscale is down", style="red"),
+            body = Group(with_conn(off_label("laptop"), "laptop"), Text("asleep, switched off, lid closed, or Tailscale is down", style="red"),
                          Text(""), row_table(rem, LAP_COL))
         panels.append(Panel(body, title=f"[bold {LAP_COL}] ◆ LAPTOP (RTX 5090) ◆ [/]", border_style=LAP_COL, box=box.HEAVY, padding=(0, 1)))
 
@@ -644,7 +651,7 @@ def render(tab=None):
             ex = f"sensors: GPU 0 of 2 (shared machine)   RAM {cal.get('mem', '?')} GB   disk free {cal.get('disk', '?')}   load {cal.get('load', '?')}"
             body = Group(sensors(g, cal.get("cpu"), ex), cards_text(cal.get("cards")), with_conn(st3, "calypso"), Text(""), row_table(crow, CAL_COL), Text(""), foot3)
         else:
-            body = Group(with_conn(Text(" ○ NOT REACHABLE ", style="bold white on red"), "calypso"),
+            body = Group(with_conn(off_label("calypso"), "calypso"),
                          Text("off, Tailscale down, or its SSH approval expired (run: ssh " + CALYPSO_HOST + " and open the link)", style="red"),
                          Text(""), row_table(crow, CAL_COL))
         panels.append(Panel(body, title=f"[bold {CAL_COL}] ◆ CALYPSO (RTX A6000) ◆ [/]", border_style=CAL_COL, box=box.HEAVY, padding=(0, 1)))
