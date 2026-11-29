@@ -1,0 +1,155 @@
+{
+  "dataset": "rsfake",
+  "root": "/home/adminuser/data/rsfake",
+  "checkpoint": "/home/adminuser/results_dinov3/vit/dinov3-vitl16-pretrain-sat493m/gdd_s43/best_checkpoint.pt",
+  "dinov3": "facebook/dinov3-vitl16-pretrain-sat493m",
+  "seed": 42,
+  "per_gen": 500,
+  "dmaer_matched": null,
+  "dmaer_note": null,
+  "degrade": null,
+  "edge_gate": true,
+  "gdd_split": null,
+  "preprocessing": "BGR->RGB, cv2.INTER_AREA 384x384, /255, no mean-std; TTA none/hflip/vflip/hvflip; mask thr 0.5",
+  "scoring": "P(manipulated)=P(tampered)+P(fake); threshold 0.5",
+  "overall": {
+    "n_images": 10000,
+    "n_real": 5000,
+    "n_manipulated": 5000,
+    "auc_real_vs_manipulated": 0.7995355,
+    "accuracy_thr0.5": 0.7124,
+    "accuracy_argmax": 0.7056,
+    "detection_rate_manipulated_thr0.5": 0.604,
+    "false_alarm_rate_real_thr0.5": 0.1792,
+    "predicted_class_counts": {
+      "pristine": 6188,
+      "tampered": 1217,
+      "fake": 2595
+    }
+  },
+  "per_group": {
+    "generated_RSSD_768": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.204,
+      "predicted_class_counts": {
+        "pristine": 403,
+        "tampered": 39,
+        "fake": 58
+      }
+    },
+    "generated_SDFRS": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.334,
+      "predicted_class_counts": {
+        "pristine": 344,
+        "tampered": 83,
+        "fake": 73
+      }
+    },
+    "generated_crsdiff": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.706,
+      "predicted_class_counts": {
+        "pristine": 164,
+        "tampered": 257,
+        "fake": 79
+      }
+    },
+    "generated_diffusion_sat": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.386,
+      "predicted_class_counts": {
+        "pristine": 316,
+        "tampered": 106,
+        "fake": 78
+      }
+    },
+    "generated_diffusion_sat_256": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.72,
+      "predicted_class_counts": {
+        "pristine": 141,
+        "tampered": 14,
+        "fake": 345
+      }
+    },
+    "generated_geosynth": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.792,
+      "predicted_class_counts": {
+        "pristine": 112,
+        "tampered": 99,
+        "fake": 289
+      }
+    },
+    "generated_geosynth_canny": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.904,
+      "predicted_class_counts": {
+        "pristine": 57,
+        "tampered": 44,
+        "fake": 399
+      }
+    },
+    "generated_geosynth_sam": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.754,
+      "predicted_class_counts": {
+        "pristine": 140,
+        "tampered": 113,
+        "fake": 247
+      }
+    },
+    "generated_mapsat": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.728,
+      "predicted_class_counts": {
+        "pristine": 139,
+        "tampered": 17,
+        "fake": 344
+      }
+    },
+    "generated_rsinpaint": {
+      "n_images": 500,
+      "n_real": 0,
+      "n_manipulated": 500,
+      "detection_rate_manipulated_thr0.5": 0.512,
+      "predicted_class_counts": {
+        "pristine": 250,
+        "tampered": 205,
+        "fake": 45
+      }
+    },
+    "real_fmow": {
+      "n_images": 5000,
+      "n_real": 5000,
+      "n_manipulated": 0,
+      "false_alarm_rate_real_thr0.5": 0.1792,
+      "predicted_class_counts": {
+        "pristine": 4122,
+        "tampered": 240,
+        "fake": 638
+      }
+    }
+  },
+  "wall_sec": 876.5646214989829,
+  "torch_version": "2.14.1+cu126"
+}

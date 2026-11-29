@@ -322,6 +322,10 @@ if (H / "tsne_features.png").exists():
 if (H / "qualitative.png").exists():
     img("qualitative.png", "Fig. S2. Qualitative examples chosen by a fixed rule (see qualitative.json): image, ground-truth mask, full-model mask, web-backbone mask.")
 
+if (H / "confusion.png").exists():      # moved here from the paper (its Fig. 2 up to v_22) on 2026-11-29
+    img("confusion.png", "Fig. S3. Confusion matrices on the test set (image counts; seed 42) for the full model with the satellite-pretrained "
+        "backbone (left) and the web-pretrained backbone (right). Shading gives the fraction of each true class.")
+
 # ---- write (IEEE-like look: Times, centered small-caps section heads with roman numerals, table captions above
 #      the table as "TABLE S1" + small-caps title, horizontal rules only, "Fig. S1." captions below figures)
 ROM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]

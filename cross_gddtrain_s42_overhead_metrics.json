@@ -1,0 +1,108 @@
+{
+  "dataset": "overhead",
+  "root": "/home/adminuser/data/overhead/test_jpg/test",
+  "checkpoint": "/home/adminuser/results_dinov3/vit/dinov3-vitl16-pretrain-sat493m/gdd_s42/best_checkpoint.pt",
+  "dinov3": "facebook/dinov3-vitl16-pretrain-sat493m",
+  "seed": 42,
+  "per_gen": null,
+  "dmaer_matched": null,
+  "dmaer_note": null,
+  "degrade": null,
+  "edge_gate": true,
+  "gdd_split": null,
+  "preprocessing": "BGR->RGB, cv2.INTER_AREA 384x384, /255, no mean-std; TTA none/hflip/vflip/hvflip; mask thr 0.5",
+  "scoring": "P(manipulated)=P(tampered)+P(fake); threshold 0.5",
+  "overall": {
+    "n_images": 3150,
+    "n_real": 1511,
+    "n_manipulated": 1639,
+    "auc_real_vs_manipulated": 0.5036072664604372,
+    "accuracy_thr0.5": 0.4831746031746032,
+    "accuracy_argmax": 0.48063492063492064,
+    "detection_rate_manipulated_thr0.5": 0.23550945698596706,
+    "false_alarm_rate_real_thr0.5": 0.24818001323626737,
+    "localization": {
+      "n_images_with_mask": 888,
+      "mean_iou": 0.03684276316830294,
+      "mean_dice": 0.050560455887003836,
+      "mean_mcc": 0.055647643967638924
+    },
+    "three_class": {
+      "accuracy": 0.42158730158730157,
+      "macro_f1": 0.2948543306589397,
+      "balanced_accuracy": 0.32665707896957036,
+      "tampered_recall": 0.09572072072072071,
+      "confusion_matrix_rows_true_cols_pred": [
+        [
+          1151,
+          91,
+          269
+        ],
+        [
+          669,
+          85,
+          134
+        ],
+        [
+          607,
+          52,
+          92
+        ]
+      ]
+    },
+    "two_class_from_argmax": {
+      "accuracy": 0.48063492063492064,
+      "f1_manipulated": 0.3073666384419983,
+      "precision_manipulated": 0.5020746887966805,
+      "recall_manipulated": 0.2214765100671141
+    },
+    "predicted_class_counts": {
+      "pristine": 2427,
+      "tampered": 228,
+      "fake": 495
+    }
+  },
+  "per_group": {
+    "fake": {
+      "n_images": 751,
+      "n_real": 0,
+      "n_manipulated": 751,
+      "detection_rate_manipulated_thr0.5": 0.20905459387483355,
+      "predicted_class_counts": {
+        "pristine": 607,
+        "tampered": 52,
+        "fake": 92
+      }
+    },
+    "pristine": {
+      "n_images": 1511,
+      "n_real": 1511,
+      "n_manipulated": 0,
+      "false_alarm_rate_real_thr0.5": 0.24818001323626737,
+      "predicted_class_counts": {
+        "pristine": 1151,
+        "tampered": 91,
+        "fake": 269
+      }
+    },
+    "tampered": {
+      "n_images": 888,
+      "n_real": 0,
+      "n_manipulated": 888,
+      "detection_rate_manipulated_thr0.5": 0.25788288288288286,
+      "localization": {
+        "n_images_with_mask": 888,
+        "mean_iou": 0.03684276316830294,
+        "mean_dice": 0.050560455887003836,
+        "mean_mcc": 0.055647643967638924
+      },
+      "predicted_class_counts": {
+        "pristine": 669,
+        "tampered": 85,
+        "fake": 134
+      }
+    }
+  },
+  "wall_sec": 281.0929447779781,
+  "torch_version": "2.14.1+cu126"
+}
