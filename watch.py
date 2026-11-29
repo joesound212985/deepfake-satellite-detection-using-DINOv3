@@ -69,6 +69,7 @@ o["gpu"] = sh("nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu,t
 t = [int(open(f).read()) // 1000 for f in glob.glob("/sys/class/hwmon/hwmon*/temp*_input")
      if open(os.path.dirname(f) + "/name").read().strip() == "coretemp"]
 o["cpu"] = max(t) if t else None
+o["cards"] = sh("nvidia-smi --query-gpu=index,name,driver_version,memory.used,memory.total,utilization.gpu,temperature.gpu,power.draw,fan.speed --format=csv,noheader,nounits")
 o["turbo_off"] = sh("cat /sys/devices/system/cpu/intel_pstate/no_turbo")
 o["profile"] = sh("powerprofilesctl get")
 o["load"] = sh("cut -d' ' -f1 /proc/loadavg")
@@ -446,6 +447,37 @@ def gpu_raw():
         return None
 
 
+CARD_Q = "index,name,driver_version,memory.used,memory.total,utilization.gpu,temperature.gpu,power.draw,fan.speed"
+
+
+def cards_local():
+    try: return subprocess.check_output(["nvidia-smi", "--query-gpu=" + CARD_Q, "--format=csv,noheader,nounits"], text=True, stderr=subprocess.DEVNULL).strip()
+    except Exception: return ""
+
+
+def cards_text(raw):
+    """One line per video card of a machine: model, memory, driver; with more than one card also load, memory in use, temperature and power of each."""
+    rows = [[x.strip() for x in l.split(",")] for l in (raw or "").splitlines() if l.count(",") >= 8]
+    t = Text()
+    if not rows:
+        t.append("video card: no information (nvidia-smi gave no answer)", style="dim"); return t
+    num = lambda v: float(v) if re.fullmatch(r"[\d.]+", v) else None
+    for i, (idx, name, drv, mu, mt, ut, tp, pw, fan) in enumerate(r[:9] for r in rows):
+        if i: t.append("\n")
+        name = name.replace("NVIDIA ", "").replace("GeForce ", "")
+        t.append("video card " if len(rows) == 1 else f"video card {idx} ", style="bold bright_green"); t.append(name, style="bold")
+        mu, mt, ut, tp, pw = num(mu), num(mt), num(ut), num(tp), num(pw)
+        if mt: t.append(f"  ·  {mt / 1024:.0f} GB", style="grey62")
+        t.append(f"  ·  driver {drv}", style="grey62")
+        if num(fan) is not None: t.append(f"  ·  fan {fan}%", style="grey62")
+        if len(rows) > 1:          # the sensor line above shows one card only
+            if ut is not None: t.append(f"  ·  load {ut:.0f}%", style="grey62")
+            if mu is not None and mt: t.append(f"  ·  {mu / 1024:.1f} GB in use", style="grey62")
+            if tp is not None: t.append("  ·  "); t.append(f"{tp:.0f}°C", style=tcol(tp, 80, 87))
+            if pw is not None: t.append(f"  ·  {pw:.0f} W", style="grey62")
+    return t
+
+
 def tcol(t, warn, hot):
     return "green" if t < warn else ("yellow" if t < hot else "bold red")
 
@@ -561,7 +593,7 @@ def render(tab=None):
     tot = done_h + left_h; foot = Text()
     foot.append_text(gauge(done_h / tot if tot else 0, 40, mycol))
     foot.append(f"  {n_done}/{n_loc} runs done    training left ≈ {fmt_td(left_h*3600)}    finish ≈ {clock(datetime.now()+timedelta(hours=left_h))}")
-    panels = [Panel(Group(sensors(gpu_raw(), cpu_temp(), machine_extra()), st, Text(""), row_table(loc, mycol), Text(""), foot),
+    panels = [Panel(Group(sensors(gpu_raw(), cpu_temp(), machine_extra()), cards_text(cards_local()), st, Text(""), row_table(loc, mycol), Text(""), foot),
                     title=f"[bold {mycol}] ◆ {me} ◆ [/]", border_style=mycol, box=box.HEAVY, padding=(0, 1))]
 
     # ---- the laptop, seen from the workstation
@@ -578,7 +610,7 @@ def render(tab=None):
             foot2.append(f"  {lap_done}/{nl} runs done    left ≈ {fmt_td(lap_left*3600)}    finish ≈ {clock(datetime.now()+timedelta(hours=lap_left))} (rough)")
             ex = (f"RAM {lap.get('mem', '?')} GB   disk free {lap.get('disk', '?')}   load {lap.get('load', '?')}   "
                   f"power: {lap.get('profile') or '?'}{', turbo off' if lap.get('turbo_off') == '1' else ''}")
-            body = Group(sensors(g, lap.get("cpu"), ex), with_conn(st2, "laptop"), Text(""), row_table(rem, LAP_COL), Text(""), foot2)
+            body = Group(sensors(g, lap.get("cpu"), ex), cards_text(lap.get("cards")), with_conn(st2, "laptop"), Text(""), row_table(rem, LAP_COL), Text(""), foot2)
         else:
             body = Group(with_conn(Text(" ○ NOT REACHABLE ", style="bold white on red"), "laptop"), Text("asleep, switched off, lid closed, or Tailscale is down", style="red"),
                          Text(""), row_table(rem, LAP_COL))
@@ -612,7 +644,7 @@ def render(tab=None):
             foot3 = Text(); foot3.append_text(gauge(c_done / len(crow) if crow else 0, 40, CAL_COL))
             foot3.append(f"  {c_done}/{len(crow)} runs done    " + (f"left ≈ {fmt_td(max(lane.values())*3600)}    finish ≈ {clock(datetime.now()+timedelta(hours=max(lane.values())))} (rough; the two cards run side by side)" if lane else "all done"))
             ex = f"sensors: GPU 0 of 2 (shared machine)   RAM {cal.get('mem', '?')} GB   disk free {cal.get('disk', '?')}   load {cal.get('load', '?')}"
-            body = Group(sensors(g, cal.get("cpu"), ex), with_conn(st3, "calypso"), Text(""), row_table(crow, CAL_COL), Text(""), foot3)
+            body = Group(sensors(g, cal.get("cpu"), ex), cards_text(cal.get("cards")), with_conn(st3, "calypso"), Text(""), row_table(crow, CAL_COL), Text(""), foot3)
         else:
             body = Group(with_conn(Text(" ○ NOT REACHABLE ", style="bold white on red"), "calypso"),
                          Text("off, Tailscale down, or its SSH approval expired (run: ssh " + CALYPSO_HOST + " and open the link)", style="red"),
@@ -756,8 +788,31 @@ def render(tab=None):
     TAB = tab % len(tabs); bar = Text(" ")
     for i, (name, _) in enumerate(tabs):
         bar.append(f" {i+1} {name} ", style="bold black on gold1" if i == TAB else "bold white on grey23"); bar.append(" ")
-    bar.append("   keys 1-%d or ←/→ switch tabs   q quits (runs keep going)" % len(tabs), style="grey62")
-    return Group(head, bar, *tabs[TAB][1], log)
+    bar.append("   keys 1-%d or ←/→ switch tabs   ↑/↓ PgUp/PgDn or mouse wheel scroll   q quits (runs keep going)" % len(tabs), style="grey62")
+    return Scroll(Group(head, bar), Group(*tabs[TAB][1], log))
+
+
+SCROLL = 0      # first body line shown; changed by the arrow keys, PgUp/PgDn, Home/End and the mouse wheel
+
+
+class Scroll:
+    """Title and tab bar stay at the top; the rest is cut to the height of the window, starting at line SCROLL."""
+    def __init__(self, top, body): self.top, self.body = top, body
+
+    def __rich_console__(self, console, options):
+        global SCROLL
+        from rich.segment import Segment
+        opt = options.update(height=None)
+        top = console.render_lines(self.top, opt, pad=False); body = console.render_lines(self.body, opt, pad=False)
+        room = max(3, console.size.height - len(top))
+        if len(body) > room: room -= 1                       # one line for the position note
+        SCROLL = max(0, min(SCROLL, len(body) - room))
+        for l in top + body[SCROLL:SCROLL + room]:
+            yield from l; yield Segment.line()
+        if len(body) > room:
+            more = len(body) - SCROLL - room
+            yield Text(f" lines {SCROLL + 1}-{SCROLL + room} of {len(body)}   " + (f"▼ {more} more below (↓ or PgDn)" if more else "end")
+                       + ("   ▲ Home goes to the top" if SCROLL else ""), style="bold black on gold1", end="")
 
 
 def main():
@@ -768,18 +823,26 @@ def main():
     global TAB
     fd = sys.stdin.fileno(); old = termios.tcgetattr(fd); tty.setcbreak(fd)      # single key presses, no Enter needed
     import atexit; atexit.register(lambda: termios.tcsetattr(fd, termios.TCSADRAIN, old))
-    with Live(render(TAB), screen=True, auto_refresh=False) as live:
+    global SCROLL
+    view = render(TAB)
+    with Live(view, screen=True, auto_refresh=False) as live:
         while True:
             end = time.time() + 5
             while time.time() < end:                         # wait up to 5 s, react to a key at once
                 if select.select([fd], [], [], max(0.0, end - time.time()))[0]:
-                    k = os.read(fd, 8)
+                    k = os.read(fd, 64)
                     if k in (b"q", b"Q"): return
+                    cnt = lambda *a: sum(k.count(x) for x in a)
+                    mv = (3 * (cnt(b"\x1b[B", b"\x1bOB") - cnt(b"\x1b[A", b"\x1bOA")) + 20 * (cnt(b"\x1b[6~") - cnt(b"\x1b[5~"))
+                          + (3 if k == b"j" else -3 if k == b"k" else 0))
+                    if mv or k in (b"\x1b[H", b"\x1bOH", b"\x1b[1~", b"g", b"\x1b[F", b"\x1bOF", b"\x1b[4~", b"G"):
+                        SCROLL = 0 if k in (b"\x1b[H", b"\x1bOH", b"\x1b[1~", b"g") else 10 ** 6 if not mv else max(0, SCROLL + mv)
+                        live.update(view, refresh=True); continue       # same content, other position: no new sensor readings
                     if k.isdigit() and k != b"0": TAB = int(k) - 1
                     elif k in (b"\x1b[C", b"\t", b"l", b" "): TAB += 1
                     elif k in (b"\x1b[D", b"h"): TAB -= 1
                     else: continue
-                    live.update(render(TAB), refresh=True)
+                    SCROLL = 0; view = render(TAB); live.update(view, refresh=True)
             if os.path.getmtime(__file__) != born:      # watch.py was updated: restart this view with the new code
                 live.stop(); termios.tcsetattr(fd, termios.TCSADRAIN, old); os.execv(sys.executable, [sys.executable] + sys.argv)
             if ROLE == "laptop" and time.time() - synced > 600:   # laptop: pull the dashboard code and result files
@@ -787,7 +850,7 @@ def main():
                 subprocess.Popen("git fetch -q origin ojcs-experiments && git checkout -q origin/ojcs-experiments -- "
                                  "watch.py '*_metrics.json' table.csv", shell=True, cwd=GRSL,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            live.update(render(TAB), refresh=True)
+            view = render(TAB); live.update(view, refresh=True)
 
 
 if __name__ == "__main__":
