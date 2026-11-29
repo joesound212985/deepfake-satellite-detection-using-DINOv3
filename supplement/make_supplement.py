@@ -203,11 +203,13 @@ for key, lab in (("full", "Full (SAT), inputs in [0, 1], 3 seeds"), ("fullnorm",
 t(["Row", "Accuracy", "Macro-F1", "Tampered recall", "Tamper IoU"], rows)
 p("Table S15. Side experiment on input normalization: the backbone's own mean and standard-deviation normalization against inputs scaled to [0, 1] (the setting of all other runs).")
 
-# ---- per-seed zero-shot, held-out generator, TruFor (added 2026-11-28)
+# ---- per-seed zero-shot, held-out generator, TruFor (added 2026-11-28; LoRA rows added 2026-11-29)
+ZMODELS = (("cross_", "Full (SAT)"), ("cross_web_", "Web backbone"), ("cross_lora_", "LoRA, rank 16 (SAT)"))
+zname = lambda pre, sdd, k: f"{pre}{'' if (sdd == 42 and pre != 'cross_lora_') else f's{sdd}_'}{k}_metrics.json"
 rows = []
-for pre, lab in (("cross_", "Full (SAT)"), ("cross_web_", "Web backbone")):
+for pre, lab in ZMODELS:
     for k, sl in SETS:
-        v = [J(f"{pre}{'' if sdd == 42 else f's{sdd}_'}{k}_metrics.json")["overall"]["auc_real_vs_manipulated"] for sdd in (42, 43, 44)]
+        v = [J(zname(pre, sdd, k))["overall"]["auc_real_vs_manipulated"] for sdd in (42, 43, 44)]
         rows.append([lab, sl] + [f"{x:.3f}" for x in v] + [f"{st.mean(v):.3f} ± {st.stdev(v):.3f}"])
 t(["Model", "Dataset", "Seed 42", "Seed 43", "Seed 44", "Mean ± std"], rows)
 p("Table S16. Zero-shot AUC (real against manipulated, no adaptation) of each training seed on the outside datasets.")
@@ -287,12 +289,12 @@ if ra:
 h("S10. Zero-shot rates, robustness and label-free alternatives over the three training seeds")
 p("Tables S1 and S8 to S11 report the seed-42 checkpoints. The tables of this section repeat their main columns for the checkpoints of "
   "training seeds 42, 43 and 44 of the full model and of the web model, with unchanged scripts and settings, as mean ± standard deviation "
-  "over the three seeds.")
+  "over the three seeds. Tables S16 and S22 also list the low-rank variant (LoRA, rank 16; protocol in LORA_PROTOCOL.md).")
 S3 = (42, 43, 44); msd = lambda v: f"{st.mean(v):.3f} ± {st.stdev(v):.3f}"
 rows = []
-for pre, lab in (("cross_", "Full (SAT)"), ("cross_web_", "Web backbone")):
+for pre, lab in ZMODELS:
     for k, sl in SETS:
-        o = [J(f"{pre}{'' if sdd == 42 else f's{sdd}_'}{k}_metrics.json")["overall"] for sdd in S3]
+        o = [J(zname(pre, sdd, k))["overall"] for sdd in S3]
         d = [x["detection_rate_manipulated_thr0.5"] for x in o]; fa = [x["false_alarm_rate_real_thr0.5"] for x in o]
         rows.append([lab, sl, msd(d), f"{max(d):.3f}", msd(fa), f"{max(fa):.3f}"])
 t(["Model", "Dataset", "Det. @0.5", "Det. @0.5, largest", "FA @0.5", "FA @0.5, largest"], rows)
@@ -313,8 +315,38 @@ if zx and zxs:
     t(["Features", "Dataset", "Clustering accuracy", "Source probe AUC", "One-class AUC", "One-class FA"], rows)
     p("Table S24. The three label-free alternatives of Tables S9 to S11 on the features of the fine-tuned backbones, over the three training seeds.")
 
+# ---- model trained on GDD instead of the benchmark (added 2026-11-29; GDD_TRAIN_PROTOCOL.md)
+GSETS = [("overhead", "Benchmark test set (May et al.)")] + SETS + [("allreals_dmaer", "DM-AER (all real images)")]
+GSEEDS = [sdd for sdd in (42, 43, 44) if all((H / f"cross_gddtrain_s{sdd}_{k}_metrics.json").exists() for k, _ in GSETS)]
+if GSEEDS:
+    h("S11. Full model trained on the GDD training split")
+    p("The full model (satellite backbone) with every setting unchanged, trained on GDD's training split (11,410 images: 5,000 real, 5,000 "
+      "generated, 1,410 locally edited) instead of the benchmark; checkpoint chosen on a held-out tenth of that split; protocol in "
+      f"GDD_TRAIN_PROTOCOL.md, written before the runs. Seeds: {', '.join(map(str, GSEEDS))}. GDD's files mix TIFF, PNG and JPEG and the "
+      "format is not balanced over the classes.")
+    go = lambda sdd, k: J(f"cross_gddtrain_s{sdd}_{k}_metrics.json")["overall"]
+    agg = lambda v: f"{st.mean(v):.3f} ± {st.stdev(v):.3f}" if len(v) > 1 else f"{v[0]:.3f}"
+    rows = [[sl] + [f"{go(sdd, k)['auc_real_vs_manipulated']:.3f}" for sdd in GSEEDS] + [agg([go(sdd, k)["auc_real_vs_manipulated"] for sdd in GSEEDS]),
+             agg([go(sdd, k)["detection_rate_manipulated_thr0.5"] for sdd in GSEEDS]), agg([go(sdd, k)["false_alarm_rate_real_thr0.5"] for sdd in GSEEDS])]
+            for k, sl in GSETS]
+    t(["Test set"] + [f"AUC, seed {sdd}" for sdd in GSEEDS] + ["AUC, mean ± std", "Detection rate", "False-alarm rate"], rows)
+    p("Table S25. GDD-trained model: AUC of real against manipulated per training seed, and detection and false-alarm rates at the default "
+      "threshold 0.5 (mean ± standard deviation over the seeds). The model has seen none of these sets except through GDD's training split "
+      "(the four GDD rows are GDD's own test subsets).")
+    rows = []
+    for sdd in GSEEDS:
+        r = json.load(open(Path.home() / f"results_dinov3/vit/dinov3-vitl16-pretrain-sat493m/gdd_s{sdd}/test_metrics.json")) \
+            if (Path.home() / f"results_dinov3/vit/dinov3-vitl16-pretrain-sat493m/gdd_s{sdd}/test_metrics.json").exists() else None
+        b = go(sdd, "overhead"); g = go(sdd, "gdd_localization")
+        rows.append([str(sdd), "–" if r is None else f"{r['accuracy']:.3f}", "–" if r is None else f"{r['macro_f1']:.3f}", f"{g['localization']['mean_iou']:.3f}",
+                     f"{b['three_class']['accuracy']:.3f}", f"{b['three_class']['macro_f1']:.3f}", f"{b['three_class']['tampered_recall']:.3f}", f"{b['localization']['mean_iou']:.3f}"])
+    t(["Seed", "GDD in-domain test: accuracy", "GDD in-domain test: macro-F1", "GDD local edits: IoU", "Benchmark test: accuracy", "Benchmark test: macro-F1",
+       "Benchmark test: tampered recall", "Benchmark test: IoU"], rows)
+    p("Table S26. GDD-trained model per seed: three-class results on GDD's in-domain test images (2,000 images, the built-in test of the "
+      "training script), tamper IoU on the GDD local edits, and three-class results and tamper IoU on the benchmark test set (3,150 images).")
+
 # ---- figures
-h("S11. Figures")
+h("S12. Figures")
 if (H / "tsne_features.png").exists():
     img("tsne_features.png", "Fig. S1. t-SNE of frozen CLS features (up to 500 real and 500 manipulated images per dataset; perplexity 30, one run, "
         "settings fixed in advance). Top: original DINOv3 SAT. Bottom: fine-tuned full model. Illustration only. "
@@ -322,13 +354,13 @@ if (H / "tsne_features.png").exists():
 if (H / "qualitative.png").exists():
     img("qualitative.png", "Fig. S2. Qualitative examples chosen by a fixed rule (see qualitative.json): image, ground-truth mask, full-model mask, web-backbone mask.")
 
-if (H / "confusion.png").exists():      # moved here from the paper (its Fig. 2 up to v_22) on 2026-11-29
-    img("confusion.png", "Fig. S3. Confusion matrices on the test set (image counts; seed 42) for the full model with the satellite-pretrained "
+if (H / "confusion_matrices_s42.png").exists():      # moved here from the paper (its Fig. 2 up to v_22) on 2026-11-29
+    img("confusion_matrices_s42.png", "Fig. S3. Confusion matrices on the test set (image counts; seed 42) for the full model with the satellite-pretrained "
         "backbone (left) and the web-pretrained backbone (right). Shading gives the fraction of each true class.")
 
 # ---- write (IEEE-like look: Times, centered small-caps section heads with roman numerals, table captions above
 #      the table as "TABLE S1" + small-caps title, horizontal rules only, "Fig. S1." captions below figures)
-ROM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
+ROM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
 CSS = """@page{size:letter;margin:0.75in 0.7in}
 body{font-family:'Times New Roman','Nimbus Roman',Times,serif;font-size:10pt;line-height:1.15;text-align:justify}
 h1{font-size:22pt;font-weight:normal;text-align:center;margin:0 0 4pt}

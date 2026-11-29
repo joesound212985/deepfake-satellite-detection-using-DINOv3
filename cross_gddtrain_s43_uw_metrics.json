@@ -1,0 +1,89 @@
+{
+  "dataset": "uw",
+  "root": "/home/adminuser/data/uw_fake_sat/anti-deepfake/anti-deepfake-data and code/data",
+  "checkpoint": "/home/adminuser/results_dinov3/vit/dinov3-vitl16-pretrain-sat493m/gdd_s43/best_checkpoint.pt",
+  "dinov3": "facebook/dinov3-vitl16-pretrain-sat493m",
+  "seed": 42,
+  "per_gen": null,
+  "dmaer_matched": null,
+  "dmaer_note": null,
+  "degrade": null,
+  "edge_gate": true,
+  "gdd_split": null,
+  "preprocessing": "BGR->RGB, cv2.INTER_AREA 384x384, /255, no mean-std; TTA none/hflip/vflip/hvflip; mask thr 0.5",
+  "scoring": "P(manipulated)=P(tampered)+P(fake); threshold 0.5",
+  "overall": {
+    "n_images": 8064,
+    "n_real": 4032,
+    "n_manipulated": 4032,
+    "auc_real_vs_manipulated": 0.7498175557838876,
+    "accuracy_thr0.5": 0.707093253968254,
+    "accuracy_argmax": 0.7079613095238095,
+    "detection_rate_manipulated_thr0.5": 0.628968253968254,
+    "false_alarm_rate_real_thr0.5": 0.21478174603174602,
+    "predicted_class_counts": {
+      "pristine": 4759,
+      "tampered": 233,
+      "fake": 3072
+    }
+  },
+  "per_group": {
+    "authentic/Beijing": {
+      "n_images": 1008,
+      "n_real": 1008,
+      "n_manipulated": 0,
+      "false_alarm_rate_real_thr0.5": 0.19940476190476192,
+      "predicted_class_counts": {
+        "pristine": 829,
+        "tampered": 82,
+        "fake": 97
+      }
+    },
+    "authentic/Seattle": {
+      "n_images": 1008,
+      "n_real": 1008,
+      "n_manipulated": 0,
+      "false_alarm_rate_real_thr0.5": 0.13194444444444445,
+      "predicted_class_counts": {
+        "pristine": 884,
+        "tampered": 27,
+        "fake": 97
+      }
+    },
+    "authentic/Tacoma": {
+      "n_images": 2016,
+      "n_real": 2016,
+      "n_manipulated": 0,
+      "false_alarm_rate_real_thr0.5": 0.2638888888888889,
+      "predicted_class_counts": {
+        "pristine": 1505,
+        "tampered": 40,
+        "fake": 471
+      }
+    },
+    "fake/Beijing_style": {
+      "n_images": 2016,
+      "n_real": 0,
+      "n_manipulated": 2016,
+      "detection_rate_manipulated_thr0.5": 0.7951388888888888,
+      "predicted_class_counts": {
+        "pristine": 439,
+        "tampered": 61,
+        "fake": 1516
+      }
+    },
+    "fake/Seattle_style": {
+      "n_images": 2016,
+      "n_real": 0,
+      "n_manipulated": 2016,
+      "detection_rate_manipulated_thr0.5": 0.46279761904761907,
+      "predicted_class_counts": {
+        "pristine": 1102,
+        "tampered": 23,
+        "fake": 891
+      }
+    }
+  },
+  "wall_sec": 708.1673368379998,
+  "torch_version": "2.14.1+cu126"
+}
