@@ -106,6 +106,52 @@ for f in glob.glob(f"{H}/results_dinov3/*/*/*/test_metrics.json"):
 print(json.dumps(o))
 '''
 _lap = {"t": 0.0, "data": None}
+# connection record of the other machines: when each last answered, and since when it has not. Kept outside the repository
+# (~/.cache/grsl/connections.json) so that "last connected" survives a restart of the dashboard.
+CONN_FILE = Path(os.path.expanduser("~/.cache/grsl/connections.json"))
+try: _conn = json.loads(CONN_FILE.read_text())
+except Exception: _conn = {}
+_conn_saved = [0.0]
+
+
+def note_conn(name, ok):
+    """Record the outcome of one poll of machine `name`."""
+    c = _conn.setdefault(name, {"ok": None, "fail": None}); now = time.time(); changed = False
+    if ok:
+        changed = c["fail"] is not None or c["ok"] is None; c["ok"] = now; c["fail"] = None
+    elif c["fail"] is None:
+        c["fail"] = now; changed = True
+    if changed or now - _conn_saved[0] > 60:
+        try:
+            CONN_FILE.parent.mkdir(parents=True, exist_ok=True); CONN_FILE.write_text(json.dumps(_conn)); _conn_saved[0] = now
+        except OSError:
+            pass
+
+
+def conn_state(name):
+    """('ok' | 'retry' | 'lost' | 'never', seconds without an answer, datetime of the last answer or None)."""
+    c = _conn.get(name)
+    if not c: return "never", 0, None
+    last = datetime.fromtimestamp(c["ok"]) if c.get("ok") else None
+    if c.get("fail") is None: return "ok", 0, last
+    down = time.time() - (c["ok"] or c["fail"])
+    return ("retry" if down < 120 and last else "lost" if last else "never"), down, last
+
+
+def conn_text(name, label):
+    """One coloured note: green connected, yellow one or two missed polls, red lost (with the time of the last answer)."""
+    st, down, last = conn_state(name); t = Text()
+    if st == "ok":
+        t.append(f" ● {label} connected ", style="bold black on green3")
+    elif st == "retry":
+        t.append(f" ▲ {label} no answer for {fmt_td(down) if down >= 60 else str(int(down)) + ' s'}, retrying ", style="bold black on yellow")
+        t.append(f" last connected {clock(last)}", style="yellow")
+    elif st == "lost":
+        t.append(f" ✖ {label} CONNECTION LOST ", style="bold white on red")
+        t.append(f" last connected {clock(last)} ({fmt_td(down)} ago)", style="bold red1")
+    else:
+        t.append(f" ✖ {label} not connected ", style="bold white on red"); t.append(" no answer since this record began", style="red1")
+    return t
 # third machine (Calypso, added 2026-11-28): address in ~/.config/grsl/calypso, files under ~/joe_grsl/home there
 def _calypso_default():
     try:
@@ -137,6 +183,7 @@ def calypso(every=30):
         _cal["data"] = json.loads(out[out.index("{"):])
     except Exception:
         _cal["data"] = None
+    note_conn("calypso", _cal["data"] is not None)
     return _cal["data"]
 
 
@@ -151,6 +198,7 @@ def laptop(every=15):
         _lap["data"] = json.loads(out)
     except Exception:
         _lap["data"] = None
+    note_conn("laptop", _lap["data"] is not None)
     return _lap["data"]
 
 
@@ -527,7 +575,7 @@ def render(tab=None):
                   f"power: {lap.get('profile') or '?'}{', turbo off' if lap.get('turbo_off') == '1' else ''}")
             body = Group(sensors(g, lap.get("cpu"), ex), st2, Text(""), row_table(rem, LAP_COL), Text(""), foot2)
         else:
-            body = Group(Text(" ○ NOT REACHABLE ", style="bold white on red"), Text("asleep, switched off, or Tailscale is down", style="red"),
+            body = Group(conn_text("laptop", "LAPTOP"), Text("asleep, switched off, lid closed, or Tailscale is down", style="red"),
                          Text(""), row_table(rem, LAP_COL))
         panels.append(Panel(body, title=f"[bold {LAP_COL}] ◆ LAPTOP (RTX 5090) ◆ [/]", border_style=LAP_COL, box=box.HEAVY, padding=(0, 1)))
 
@@ -561,7 +609,7 @@ def render(tab=None):
             ex = f"sensors: GPU 0 of 2 (shared machine)   RAM {cal.get('mem', '?')} GB   disk free {cal.get('disk', '?')}   load {cal.get('load', '?')}"
             body = Group(sensors(g, cal.get("cpu"), ex), st3, Text(""), row_table(crow, CAL_COL), Text(""), foot3)
         else:
-            body = Group(Text(" ○ NOT REACHABLE ", style="bold white on red"),
+            body = Group(conn_text("calypso", "CALYPSO"),
                          Text("off, Tailscale down, or its SSH approval expired (run: ssh " + CALYPSO_HOST + " and open the link)", style="red"),
                          Text(""), row_table(crow, CAL_COL))
         panels.append(Panel(body, title=f"[bold {CAL_COL}] ◆ CALYPSO (RTX A6000) ◆ [/]", border_style=CAL_COL, box=box.HEAVY, padding=(0, 1)))
@@ -697,6 +745,11 @@ def render(tab=None):
                                    subtitle=f"[grey62]updated {int(age // 60)} min ago[/]", border_style="spring_green1", box=box.HEAVY, padding=(0, 1)))
         except Exception:
             pass
+    if ROLE != "laptop" and (LAPTOP_HOST or CALYPSO_HOST):      # connection notes under the title, on every tab
+        cl = Text(); cl.append(" connections ", style="bold white on grey23"); cl.append(" ")
+        if LAPTOP_HOST: cl.append_text(conn_text("laptop", "laptop")); cl.append("   ")
+        if CALYPSO_HOST: calypso(); cl.append_text(conn_text("calypso", "Calypso"))
+        head = Group(head, cl)
     tabs = [("Runs", panels)] + res + ([("Spacecraft", [space])] if space is not None else [])
     if tab is None: return Group(head, *[x for _, v in tabs for x in v], log)
     global TAB
