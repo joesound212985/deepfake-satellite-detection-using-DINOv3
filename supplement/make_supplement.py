@@ -176,7 +176,7 @@ for key, bb, lab in (("full", "dinov3-vitl16-pretrain-sat493m", "Full (SAT)"), (
         if not f.exists(): rows.append([lab, sdd, "pending", "", "", "", ""]); continue
         m = json.load(open(f)); L = m["localization_tampered"]
         rows.append([lab, sdd, f"{m['accuracy']:.4f}", f"{m['macro_f1']:.4f}", f"{m['per_class']['tampered']['recall']:.4f}", f"{L['mean_iou']:.4f}", m.get("best_epoch")])
-for key, sub, lab in (("frozen", "vit/dinov3-vitl16-pretrain-sat493m", "Frozen backbone (SAT)"), ("resnet", "resnet/resnet50", "ResNet-50, LR 2e-6"),
+for key, sub, lab in (("frozen", "vit/dinov3-vitl16-pretrain-sat493m", "Frozen backbone (SAT)"), ("lora", "vit/dinov3-vitl16-pretrain-sat493m", "LoRA, rank 16 (SAT)"), ("resnet", "resnet/resnet50", "ResNet-50, LR 2e-6"),
                       ("resnetlr", "resnet/resnet50", "ResNet-50, LR 1e-4"), ("radio", "radio/C-RADIOv4-SO400M", "C-RADIO")):
     for sdd in (42, 43, 44):          # rows added in review: only the seeds that have finished are listed
         f = RES.parent / sub / f"{key}_s{sdd}" / "test_metrics.json"
