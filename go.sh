@@ -11,6 +11,10 @@
 #   stage 5  run_review_seeds.sh      (2026-11-28) resnet and resnetlr seeds 43/44 here, after the evaluations below
 #   stage 6  run_lora.sh              (2026-11-28) LoRA variant lora_s42-44 + its zero-shot evaluations, after stage 5 (LORA_PROTOCOL.md)
 #   by hand  run_gdd_evals.sh (GDD-trained models in both directions, after their checkpoints are copied back; GDD_TRAIN_PROTOCOL.md)
+#   state 2026-11-29: every training run is finished and copied back (three seeds in every row, lora_s42-44, gdd_s42-44) and the
+#            GDD-trained evaluations are written. Calypso was disconnected and the laptop switched off at Joe's word; the marker files
+#            ~/.config/grsl/calypso.done and ~/.config/grsl/laptop.done make this launcher skip them and make the dashboard show a grey
+#            "off on purpose" note instead of the red one. Delete a marker to use that machine again.
 #   by hand  run_seed_evals.sh (zero-shot / robustness / label-free of seeds 43/44), run_trufor.sh (TruFor on the test folder)
 #   extras   (started by hand, not by this launcher) run_fewshot*.sh few-shot probes, run_gdd*.sh GDD scoring,
 #            run_zeroshot_extras.sh label-free experiments, run_fewshot_seeds.sh (waits for the queue);
@@ -57,12 +61,12 @@ if [ $S6 = 1 ] && ! pgrep -f "run_lora.sh" >/dev/null; then
 fi
 # second machine: start its share (run_laptop_gdd.sh: gdd_s43, gdd_s44) if it is reachable, idle and has the GDD layout; GRSL_LAPTOP="" skips this
 LAPTOP=${GRSL_LAPTOP-$(cat ~/.config/grsl/laptop 2>/dev/null)}   # address kept outside the repository
-if [ -n "$LAPTOP" ]; then
+if [ -n "$LAPTOP" ] && [ ! -f ~/.config/grsl/laptop.done ]; then
   ssh -n -o BatchMode=yes -o ConnectTimeout=4 "$LAPTOP" 'pgrep -f "run_lapto[p]|dinov3_forensics_train_v[2]|train_nor[m]" >/dev/null && echo "laptop queue already running" || { V=~/results_dinov3/vit/dinov3-vitl16-pretrain-sat493m; [ -f $V/gdd_s43/test_metrics.json ] && [ -f $V/gdd_s44/test_metrics.json ] && { echo "laptop GDD seeds finished"; exit 0; }; [ -f ~/data/gdd_layout/train/metadata.csv ] || { echo "laptop: GDD data not there"; exit 0; }; cd ~/grsl && mkdir -p logs && tmux new-session -d -s grsl_gdd "./run_laptop_gdd.sh" && echo "laptop GDD seeds started"; }' 2>/dev/null || echo "laptop not reachable"
 fi
 # third machine (Calypso, 2026-11-28): start its two lanes if it is reachable and set up; finished rows are skipped there; GRSL_CALYPSO="" skips this
 CAL=${GRSL_CALYPSO-$(cat ~/.config/grsl/calypso 2>/dev/null)}   # address kept outside the repository
-if [ -n "$CAL" ]; then
+if [ -n "$CAL" ] && [ ! -f ~/.config/grsl/calypso.done ]; then
   timeout 15 ssh -n -o BatchMode=yes -o ConnectTimeout=5 "$CAL" '[ -f ~/joe_grsl/READY ] || { echo "calypso not set up"; exit 0; }; R=~/joe_grsl/home/results_dinov3
     lane() { tmux has-session -t joe_grsl_$1 2>/dev/null && { echo "calypso $1 lane already running"; return; }; for t in $2; do [ -f $R/$t/test_metrics.json ] || { tmux new-session -d -s joe_grsl_$1 "LANE=$1 ~/joe_grsl/home/grsl/run_calypso.sh"; echo "calypso $1 lane started"; return; }; done; echo "calypso $1 lane finished"; }
     lane radio "radio/C-RADIOv4-SO400M/radio_s43 radio/C-RADIOv4-SO400M/radio_s44"
@@ -74,5 +78,6 @@ fi
 # live dashboard: sensors of the machines, the video card of each (model, memory, driver, fan; on Calypso both cards with load,
 # memory in use, temperature and power), every row, laptop and Calypso training read over ssh. At the right-hand side of the laptop
 # box and the Calypso box it shows a connection note: green = connected, yellow = no answer for under 2 minutes (retrying),
-# red = connection lost, with the time it last answered (kept in ~/.cache/grsl/connections.json, outside the repository).
+# red = connection lost (state kept in ~/.cache/grsl/connections.json, outside the repository), grey = switched off or
+# disconnected on purpose (marker file ~/.config/grsl/<machine>.done).
 python watch.py
